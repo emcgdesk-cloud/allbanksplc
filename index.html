@@ -2029,6 +2029,11 @@
             document.getElementById('installment-schedule-list').innerHTML = scheduleHTML;
             navigateTo('loan-summary');
         }
+window.selectBankAndApply = selectBankAndApply;
+window.startLoanApplication = startLoanApplication;
+window.setLoanAmount = setLoanAmount;
+window.onLoanAmountChange = onLoanAmountChange;
+window.goToLoanSummary = goToLoanSummary;
 
         // --- 9. Step 3: Documents, Client Photo, Nominee & Receiving Account ---
         function previewImageFile(input, previewId, placeholderId, draftKey) {
