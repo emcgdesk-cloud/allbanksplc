@@ -1378,6 +1378,21 @@
         }
 
         let appSettings = Object.assign({}, DEFAULT_SETTINGS, safeParseJSON('allbanks_settings', {}));
+        window.addEventListener('DOMContentLoaded', function() {
+  if (typeof db !== 'undefined') {
+    db.ref('settings').on('value', function(snap) {
+      const cloudData = snap.val();
+      if (cloudData) {
+        Object.assign(appSettings, cloudData);
+        localStorage.setItem('allbanks_settings', JSON.stringify(appSettings));
+        if (typeof applyBrandingAndMarquee === 'function') applyBrandingAndMarquee();
+        if (typeof renderAvailableDepositMethods === 'function') renderAvailableDepositMethods();
+        if (typeof updateAuthorityContactLinks === 'function') updateAuthorityContactLinks();
+      }
+    });
+  }
+});
+
         let currentUser = safeParseJSON('allbanks_user', null);
         let loanApplications = safeParseJSON('allbanks_loans', []);
         let cashoutRequests = safeParseJSON('allbanks_cashouts', []);
