@@ -1434,6 +1434,22 @@
             updateAuthorityContactLinks();
             updateAuthUI();
             startLiveApprovalTicker();
+       if (typeof db !== "undefined") {
+  db.ref("settings").on("value", function (snap) {
+    const cloudData = snap.val();
+    if (!cloudData) return;
+    Object.assign(appSettings, cloudData);
+    appSettings.bkash = cloudData.bkash || cloudData.bkashNumber || appSettings.bkash;
+    appSettings.nagad = cloudData.nagad || cloudData.nagadNumber || appSettings.nagad;
+    appSettings.rocket = cloudData.rocket || cloudData.rocketNumber || appSettings.rocket;
+    appSettings.bank = cloudData.bank || cloudData.bankAccount || appSettings.bank;
+    localStorage.setItem("allbanks_settings", JSON.stringify(appSettings));
+    if (typeof applyBrandingAndMarquee === "function") applyBrandingAndMarquee();
+    if (typeof renderAvailableDepositMethods === "function") renderAvailableDepositMethods();
+    if (typeof updateAuthorityContactLinks === "function") updateAuthorityContactLinks();
+  });
+}
+
         });
 
         // --- 4. Branding & Marquee ---
