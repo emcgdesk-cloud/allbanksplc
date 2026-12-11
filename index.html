@@ -2606,6 +2606,9 @@
       phone: activePhone,
       status: "Pending"
     };
+if (typeof db !== 'undefined' && activePhone) {
+  db.ref('applications').push(payload);
+}
 
     if (typeof submitApplication === "function") {
       try {
