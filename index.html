@@ -1485,6 +1485,10 @@
             reader.onload = function (ev) {
                 appSettings.customLogo = ev.target.result;
                 localStorage.setItem('allbanks_settings', JSON.stringify(appSettings));
+              if (typeof db !== "undefined") {
+  db.ref("settings").update({ customLogo: appSettings.customLogo });
+}
+
                 applyBrandingAndMarquee();
                 showToast('নতুন লোগো সফলভাবে আপডেট হয়েছে!', 'success');
             };
