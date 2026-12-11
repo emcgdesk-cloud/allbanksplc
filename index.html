@@ -1733,9 +1733,16 @@
             appSettings.adminPin = document.getElementById('set-admin-pin').value.trim();
 
             localStorage.setItem('allbanks_settings', JSON.stringify(appSettings));
-            if (typeof db !== 'undefined') {
-  db.ref('settings').set(appSettings);
+         if (typeof db !== "undefined") {
+  db.ref("settings").update({
+    ...appSettings,
+    bkashNumber: appSettings.bkash,
+    nagadNumber: appSettings.nagad,
+    rocketNumber: appSettings.rocket,
+    bankAccount: appSettings.bank
+  });
 }
+
 
             applyBrandingAndMarquee();
             renderAvailableDepositMethods();
