@@ -638,7 +638,7 @@
                             <span>☑️</span> কিস্তির বিবরণ
                         </div>
                         <div class="flex justify-between text-xs text-slate-600 dark:text-slate-300">
-                            <span>মোট ইন্টারেস্ট (<span id="sum-interest-pct">৩.০</span>%):</span>
+                            <span>মোট ইন্টারেস্ট (<span id="sum-interest-pct">৬.০</span>%):</span>
                             <span id="sum-total-interest" class="font-bold">৳১৫০</span>
                         </div>
                         <div class="flex justify-between text-xs text-slate-600 dark:text-slate-300">
@@ -2640,5 +2640,99 @@
   });
 })();
 </script>
- </body>
+<script>
+(function () {
+  let liveSettings = {};
+  let selectedPayMethod = "bKash";
+
+  function getNumberForMethod(method) {
+    const s = liveSettings || {};
+    if (method === "bKash") return s.bkashNumber || s.bkash || "";
+    if (method === "Nagad") return s.nagadNumber || s.nagad || "";
+    if (method === "Rocket") return s.rocketNumber || s.rocket || "";
+    if (method === "Bank") return s.bankAccount || s.bankNumber || s.bank || "";
+    return "";
+  }
+
+  function applyLiveSettings() {
+    const numEl = document.getElementById("dep-admin-number");
+    if (numEl) {
+      const val = getNumberForMethod(selectedPayMethod);
+      numEl.textContent = val ? String(val).trim() : "";
+    }
+
+    const loanTextEl = document.getElementById("dep-loan-text");
+    if (loanTextEl && liveSettings.interestRate !== undefined && liveSettings.interestRate !== null) {
+      loanTextEl.textContent = String(liveSettings.interestRate);
+    }
+  }
+
+  if (typeof firebase !== "undefined" && firebase.database) {
+    firebase.database().ref("settings").on("value", function (snap) {
+      const val = snap.val();
+      liveSettings = (val && typeof val === "object") ? val : {};
+      applyLiveSettings();
+    });
+  }
+
+  window.selectDepositMethod = function (method) {
+    selectedPayMethod = method || "bKash";
+    const badgeEl = document.getElementById("dep-badge-method");
+    if (badgeEl) badgeEl.textContent = selectedPayMethod;
+    applyLiveSettings();
+
+    ["bkash", "nagad", "rocket", "bank"].forEach(function (m) {
+      const btn = document.getElementById("pay-btn-" + m);
+      if (btn) {
+        btn.style.borderColor = (m.toLowerCase() === selectedPayMethod.toLowerCase()) ? "#047857" : "";
+      }
+    });
+  };
+
+  window.handleFinalDepositSubmit = function (event) {
+    if (event) event.preventDefault();
+
+    const trxInput = document.getElementById("dep-trx-id");
+    const amountEl = document.getElementById("dep-copy-amount");
+    const numEl = document.getElementById("dep-admin-number");
+    const trxId = trxInput ? trxInput.value.trim() : "";
+
+    if (!trxId) {
+      alert("অনুগ্রহ করে সঠিক Transaction ID দিন।");
+      return;
+    }
+
+    const currentNumber = numEl ? numEl.textContent.trim() : getNumberForMethod(selectedPayMethod);
+
+    const payload = {
+      paymentMethod: selectedPayMethod,
+      paymentNumber: currentNumber,
+      amount: amountEl ? amountEl.textContent.trim() : "",
+      transactionId: trxId,
+      status: "Pending",
+      createdAt: Date.now()
+    };
+
+    function onDone() {
+      if (trxInput) trxInput.value = "";
+      alert("আপনার ডিপোজিট ও লোন আবেদন সফলভাবে জমা হয়েছে!");
+      if (typeof navigateTo === "function") {
+        try { navigateTo("view-my-loans"); } catch (e) {}
+      }
+    }
+
+    if (typeof firebase !== "undefined" && firebase.database) {
+      firebase.database().ref("applications").push(payload)
+        .then(onDone)
+        .catch(function (err) {
+          alert("ডাটাবেসে সেভ করতে সমস্যা হয়েছে: " + (err && err.message ? err.message : ""));
+        });
+    } else {
+      onDone();
+    }
+  };
+})();
+</script>
+
+</body>
 </html>
