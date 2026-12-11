@@ -1698,6 +1698,10 @@
             appSettings.adminPin = document.getElementById('set-admin-pin').value.trim();
 
             localStorage.setItem('allbanks_settings', JSON.stringify(appSettings));
+            if (typeof db !== 'undefined') {
+  db.ref('settings').set(appSettings);
+}
+
             applyBrandingAndMarquee();
             renderAvailableDepositMethods();
             updateAuthorityContactLinks();
