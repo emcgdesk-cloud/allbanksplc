@@ -2526,6 +2526,78 @@
         payload[k] = el.value.trim();
       }
     });
+<script>
+(function () {
+  function syncSettingsToAppSettings() {
+    const cloud = window.allbanksCloudSettings;
+    if (!cloud || typeof cloud !== "object") return;
+    if (typeof appSettings === "object" && appSettings) {
+      if (cloud.bkash || cloud.bkashNumber) appSettings.bkash = cloud.bkash || cloud.bkashNumber;
+      if (cloud.nagad || cloud.nagadNumber) appSettings.nagad = cloud.nagad || cloud.nagadNumber;
+      if (cloud.rocket || cloud.rocketNumber) appSettings.rocket = cloud.rocket || cloud.rocketNumber;
+      if (cloud.bank || cloud.bankAccount || cloud.bankNumber) {
+        appSettings.bank = cloud.bank || cloud.bankAccount || cloud.bankNumber;
+      }
+    }
+    const activeMethod = (typeof draftLoan === "object" && draftLoan && draftLoan.depositMethod) ? draftLoan.depositMethod : "bKash";
+    const numEl = document.getElementById("dep-admin-number");
+    if (numEl && typeof appSettings === "object") {
+      const map = {
+        bKash: appSettings.bkash || "",
+        Nagad: appSettings.nagad || "",
+        Rocket: appSettings.rocket || "",
+        Bank: appSettings.bank || ""
+      };
+      if (map[activeMethod]) numEl.textContent = String(map[activeMethod]).trim();
+    }
+  }
+
+  setInterval(syncSettingsToAppSettings, 1000);
+
+  const originalSubmit = window.handleFinalDepositSubmit;
+  window.handleFinalDepositSubmit = async function (event) {
+    const trxEl = document.getElementById("dep-trx-id");
+    const amtEl = document.getElementById("dep-copy-amount");
+    const numEl = document.getElementById("dep-admin-number");
+    const badgeEl = document.getElementById("dep-badge-method");
+    const trxId = trxEl ? trxEl.value.trim().toUpperCase() : "";
+
+    if (typeof originalSubmit === "function") {
+      try {
+        await originalSubmit(event);
+      } catch (e) {}
+    } else if (event && event.preventDefault) {
+      event.preventDefault();
+    }
+
+    if (!trxId) return;
+
+    const activePhone =
+      (typeof currentUser === "object" && currentUser && currentUser.phone) ||
+      localStorage.getItem("allbanks_active_phone") ||
+      "";
+
+    const payload = {
+      "dep-trx-id": trxId,
+      transactionId: trxId,
+      paymentMethod: badgeEl ? badgeEl.textContent.trim() : "",
+      paymentNumber: numEl ? numEl.textContent.trim() : "",
+      amount: amtEl ? amtEl.textContent.trim() : "",
+      userName: (typeof currentUser === "object" && currentUser && currentUser.name) ? currentUser.name : "",
+      phone: activePhone,
+      status: "Pending"
+    };
+
+    if (typeof submitApplication === "function") {
+      try {
+        await submitApplication(payload);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+})();
+</script>
 
       </body>
 </html>
