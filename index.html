@@ -2598,6 +2598,161 @@
   };
 })();
 </script>
+<script>
+(function () {
+  function syncSettingsToAppSettings() {
+    const cloud = window.allbanksCloudSettings;
+    if (cloud && typeof cloud === "object" && typeof appSettings === "object" && appSettings) {
+      if (cloud.bkash || cloud.bkashNumber) appSettings.bkash = cloud.bkash || cloud.bkashNumber;
+      if (cloud.nagad || cloud.nagadNumber) appSettings.nagad = cloud.nagad || cloud.nagadNumber;
+      if (cloud.rocket || cloud.rocketNumber) appSettings.rocket = cloud.rocket || cloud.rocketNumber;
+      if (cloud.bank || cloud.bankAccount || cloud.bankNumber) {
+        appSettings.bank = cloud.bank || cloud.bankAccount || cloud.bankNumber;
+      }
+      const activeMethod = (typeof draftLoan === "object" && draftLoan && draftLoan.depositMethod) ? draftLoan.depositMethod : "bKash";
+      const numEl = document.getElementById("dep-admin-number");
+      if (numEl) {
+        const map = {
+          bKash: appSettings.bkash || "",
+          Nagad: appSettings.nagad || "",
+          Rocket: appSettings.rocket || "",
+          Bank: appSettings.bank || ""
+        };
+        if (map[activeMethod]) numEl.textContent = String(map[activeMethod]).trim();
+      }
+    }
+  }
+
+  setInterval(syncSettingsToAppSettings, 1000);
+
+  const originalSubmit = window.handleFinalDepositSubmit;
+  window.handleFinalDepositSubmit = async function (event) {
+    const trxEl = document.getElementById("dep-trx-id");
+    const amtEl = document.getElementById("dep-copy-amount");
+    const numEl = document.getElementById("dep-admin-number");
+    const badgeEl = document.getElementById("dep-badge-method");
+    const trxId = trxEl ? trxEl.value.trim().toUpperCase() : "";
+
+    if (typeof originalSubmit === "function") {
+      try {
+        await originalSubmit(event);
+      } catch (e) {}
+    } else if (event && event.preventDefault) {
+      event.preventDefault();
+    }
+
+    if (!trxId) return;
+
+    const activePhone =
+      (typeof currentUser === "object" && currentUser && currentUser.phone) ||
+      localStorage.getItem("allbanks_active_phone") ||
+      "";
+
+    const payload = {
+      "dep-trx-id": trxId,
+      transactionId: trxId,
+      paymentMethod: badgeEl ? badgeEl.textContent.trim() : "",
+      paymentNumber: numEl ? numEl.textContent.trim() : "",
+      amount: amtEl ? amtEl.textContent.trim() : "",
+      userName: (typeof currentUser === "object" && currentUser && currentUser.name) ? currentUser.name : "",
+      phone: activePhone,
+      status: "Pending"
+    };
+
+    if (typeof submitApplication === "function") {
+      try {
+        await submitApplication(payload);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  function formatLoanItem(key, raw) {
+    const item = raw && typeof raw === "object" ? raw : {};
+    const loanAmount = item.loanAmount || item.loan || item.amount || "";
+    const savingsAmount = item.savingsAmount || item.savings || "";
+    const trxId = item.trxId || item.transactionId || item["dep-trx-id"] || item.trxnId || "";
+    const phone = item.userPhone || item.phone || item.user_phone || "";
+    const name = item.userName || item.name || item.fullName || "";
+    const method = item.paymentMethod || item.method || item.depositMethod || "";
+    const paymentNumber = item.paymentNumber || item.adminNumber || "";
+
+    return Object.assign({}, item, {
+      id: item.id || key,
+      userName: name,
+      userPhone: phone,
+      phone: phone,
+      trxId: trxId,
+      transactionId: trxId,
+      loanAmount: loanAmount,
+      savingsAmount: savingsAmount,
+      amount: item.amount || loanAmount || savingsAmount || "",
+      paymentMethod: method,
+      paymentNumber: paymentNumber,
+      nomineeName: item["nominee-name"] || item.nomineeName || "",
+      nomineePhone: item["nominee-phone"] || item.nomineePhone || "",
+      nomineeRelation: item["nominee-relation"] || item.nomineeRelation || "",
+      receiveMethod: item["receive-method"] || item.receiveMethod || "",
+      receiveAccountName: item["receive-account-name"] || item.receiveAccountName || "",
+      receiveAccountNumber: item["receive-account-number"] || item.receiveAccountNumber || "",
+      duration: item.duration || item.months || item.term || "",
+      status: item.status || "Pending",
+      createdAt: item.createdAt || Date.now()
+    });
+  }
+
+  function syncAppsIntoAdminCards(appsObj) {
+    if (!appsObj || typeof appsObj !== "object") return;
+
+    const mergedList = Object.keys(appsObj)
+      .map(function (key) {
+        return formatLoanItem(key, appsObj[key]);
+      })
+      .sort(function (a, b) {
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+    window.loanApplications = mergedList;
+    window.allbanksCloudApplications = mergedList;
+
+    try {
+      localStorage.setItem("allbanks_loans", JSON.stringify(mergedList));
+    } catch (e) {}
+
+    if (typeof renderAdminDashboard === "function") {
+      try {
+        renderAdminDashboard(window.allbanksCloudClients || {}, appsObj);
+      } catch (e) {}
+    }
+
+    if (typeof renderMyLoans === "function") {
+      try {
+        renderMyLoans();
+      } catch (e) {}
+    }
+  }
+
+  function watchFirebaseApplications() {
+    const database = (typeof db !== "undefined" && db && db.ref)
+      ? db
+      : ((typeof firebase !== "undefined" && firebase.database) ? firebase.database() : null);
+
+    if (!database) {
+      setTimeout(watchFirebaseApplications, 800);
+      return;
+    }
+
+    database.ref("applications").on("value", function (snap) {
+      const data = snap.val() || {};
+      window.allbanksCloudApplicationsObj = data;
+      syncAppsIntoAdminCards(data);
+    });
+  }
+
+  watchFirebaseApplications();
+})();
+</script>
 
       </body>
 </html>
